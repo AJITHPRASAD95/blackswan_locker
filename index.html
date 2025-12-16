@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Blackswan Locker Access</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Animated Background -->
+    <div class="bg-animation">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-container">
+                <svg class="logo-svg" viewBox="0 0 48 48" fill="none">
+                    <circle cx="24" cy="24" r="22" fill="url(#gradient1)" opacity="0.2"/>
+                    <rect x="16" y="14" width="16" height="20" rx="2" fill="url(#gradient1)"/>
+                    <circle cx="24" cy="24" r="3" fill="white"/>
+                    <path d="M24 21V27" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                    <defs>
+                        <linearGradient id="gradient1" x1="0" y1="0" x2="48" y2="48">
+                            <stop offset="0%" stop-color="#FF6B6B"/>
+                            <stop offset="100%" stop-color="#4ECDC4"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <div class="logo-text">
+                    <h1>Blackswan</h1>
+                    <span>Smart Locker</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Status Badge -->
+        <div id="statusBadge" class="status-badge info">
+            <span class="status-dot"></span>
+            <span id="statusText">Enter your mobile number</span>
+        </div>
+
+        <!-- Phone Section -->
+        <section id="phoneSection" class="card active">
+            <div class="card-icon">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                    <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                </svg>
+            </div>
+            <h2 class="card-title">Access Your Locker</h2>
+            <p class="card-subtitle">We'll send a secure code to verify it's you</p>
+
+            <form id="requestOtpForm" class="form">
+                <div class="input-wrapper">
+                    <label class="input-label">Mobile Number</label>
+                    <div class="phone-input">
+                        <span class="country-code">🇮🇳 +91</span>
+                        <input 
+                            type="tel" 
+                            id="phoneNumber" 
+                            class="input-field"
+                            placeholder="0000000000" 
+                            pattern="[0-9]{10}"
+                            maxlength="10"
+                            required>
+                    </div>
+                </div>
+
+                <input type="hidden" id="storeId" value="8168">
+
+                <button type="submit" class="btn btn-primary" id="requestOtpBtn">
+                    <span class="btn-content">
+                        <svg class="btn-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"></path>
+                        </svg>
+                        <span class="btn-text">Send Code</span>
+                    </span>
+                    <span class="btn-loader">
+                        <div class="spinner"></div>
+                    </span>
+                </button>
+            </form>
+        </section>
+
+        <!-- OTP Section -->
+        <section id="otpSection" class="card">
+            <button class="back-btn" onclick="goBack()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+            </button>
+
+            <div class="card-icon">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+            </div>
+            <h2 class="card-title">Enter Security Code</h2>
+            <p class="card-subtitle" id="otpPhone">Sent to +91 **********</p>
+
+            <form id="verifyOtpForm" class="form">
+                <div class="otp-container">
+                    <input type="text" maxlength="1" class="otp-digit" data-index="0">
+                    <input type="text" maxlength="1" class="otp-digit" data-index="1">
+                    <input type="text" maxlength="1" class="otp-digit" data-index="2">
+                    <input type="text" maxlength="1" class="otp-digit" data-index="3">
+                    <input type="text" maxlength="1" class="otp-digit" data-index="4">
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="verifyOtpBtn">
+                    <span class="btn-content">
+                        <svg class="btn-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                        <span class="btn-text">Unlock Locker</span>
+                    </span>
+                    <span class="btn-loader">
+                        <div class="spinner"></div>
+                    </span>
+                </button>
+
+                <button type="button" id="resendOtp" class="btn btn-ghost">
+                    <span id="resendText">Resend Code</span>
+                    <span id="resendTimer">Resend in <strong id="countdown">30</strong>s</span>
+                </button>
+            </form>
+        </section>
+
+        <!-- Locker Section -->
+        <section id="lockerSection" class="card locker-card">
+            <div class="locker-visual">
+                <div class="locker-3d" id="locker3d">
+                    <div class="locker-front">
+                        <div class="locker-handle"></div>
+                        <div class="locker-keyhole">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                <circle cx="12" cy="10" r="3"/>
+                                <path d="M10 13h4v6h-4z"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="locker-light"></div>
+                </div>
+            </div>
+
+            <div class="locker-status" id="lockerStatusContainer">
+                <div class="status-icon-animated" id="statusIconAnimated">🔒</div>
+                <h2 class="status-title" id="statusTitle">Locker Opening</h2>
+                <p class="status-message" id="statusMessage">Get ready to access your items</p>
+
+                <div class="timer-wrapper" id="timerWrapper">
+                    <svg class="timer-svg" viewBox="0 0 100 100">
+                        <circle class="timer-track" cx="50" cy="50" r="45"/>
+                        <circle class="timer-progress" id="timerCircle" cx="50" cy="50" r="45"/>
+                    </svg>
+                    <div class="timer-content">
+                        <span class="timer-value" id="timerValue">10</span>
+                        <span class="timer-label">sec</span>
+                    </div>
+                </div>
+
+                <div class="locker-details" id="lockerDetails">
+                    <div class="detail-row">
+                        <span class="detail-label">Locker</span>
+                        <span class="detail-value" id="lockerIdValue">—</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Mobile</span>
+                        <span class="detail-value" id="phoneValue">—</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Store</span>
+                        <span class="detail-value">8168</span>
+                    </div>
+                </div>
+
+                <button id="closeBtn" class="btn btn-secondary" onclick="resetApp()">
+                    <span class="btn-content">
+                        <svg class="btn-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                        <span class="btn-text">Close & Reset</span>
+                    </span>
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+        <p>Secured by Blackswan drycleaners</p>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>

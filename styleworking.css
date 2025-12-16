@@ -1,0 +1,311 @@
+require('dotenv').config();
+const express = require('express');
+const bodyParser = require('body-parser');
+const fetch = require('node-fetch');
+const path = require('path');
+
+const app = express();
+const PORT = 5000;
+const API_BASE_URL = 'https://support.fabklean.com/api';
+const WEBSITE_BASE = 'https://app.fabklean.com/website';
+const API_TOKEN = process.env.API_TOKEN;
+
+// Middleware
+app.use(bodyParser.json());
+app.use(express.static(path.join(__dirname, '.'))); 
+
+// CORS headers
+app.use((req, res, next) => {
+    res.header('Access-Control-Allow-Origin', '*');
+    res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
+    res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    next();
+});
+
+// --- 1. Route to Request/Generate OTP ---
+app.post('/api/request-otp', async (req, res) => {
+    console.log('\n=== OTP REQUEST ===');
+    console.log('Request Body:', req.body);
+    
+    const { phoneNumber, storeId } = req.body;
+    
+    // Validation
+    if (!phoneNumber || !storeId) {
+        console.log('❌ Missing required fields');
+        return res.status(400).json({ 
+            success: false, 
+            message: 'Phone number and Store ID are required' 
+        });
+    }
+
+    if (!/^\d{10}$/.test(phoneNumber)) {
+        console.log('❌ Invalid phone number format');
+        return res.status(400).json({ 
+            success: false, 
+            message: 'Phone number must be 10 digits' 
+        });
+    }
+    
+    // METHOD 1: Try website context approach (W prefix)
+    console.log('\n--- Attempting Method 1: Website Context ---');
+    const websiteContext = `W${storeId}`;
+    let otpUrl1 = `${API_BASE_URL}/userInfos/otp/receive?storeId=${storeId}`;
+    
+    const payload = {
+        "countryCode": "+91",
+        "phoneNumber": phoneNumber,
+        "source": websiteContext, // Use W8168 format like website
+        "contextId": storeId
+    };
+    
+    console.log('URL:', otpUrl1);
+    console.log('Payload:', JSON.stringify(payload, null, 2));
+
+    try {
+        console.log('📤 Sending OTP request (Method 1: Website Context)...');
+        
+        const apiResponse = await fetch(otpUrl1, {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'Authorization': `Basic ${API_TOKEN}`,
+                'Content-Type': 'application/json',
+                'Origin': 'https://app.fabklean.com',
+                'Referer': `https://app.fabklean.com/website/W${storeId}`
+            },
+            body: JSON.stringify(payload)
+        });
+
+        console.log('Response Status:', apiResponse.status);
+        const data = await apiResponse.json();
+        console.log('Response Data:', JSON.stringify(data, null, 2));
+
+        // Check for exception
+        if (data.exception) {
+            console.log('⚠️ Method 1 failed with exception');
+            
+            // METHOD 2: Try alternate endpoint without contextId
+            console.log('\n--- Attempting Method 2: Simple Payload ---');
+            const simplePayload = {
+                "countryCode": "+91",
+                "phoneNumber": phoneNumber,
+                "source": "APP"
+            };
+            
+            console.log('Payload:', JSON.stringify(simplePayload, null, 2));
+            
+            const apiResponse2 = await fetch(otpUrl1, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'Authorization': `Basic ${API_TOKEN}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(simplePayload)
+            });
+
+            console.log('Response Status:', apiResponse2.status);
+            const data2 = await apiResponse2.json();
+            console.log('Response Data:', JSON.stringify(data2, null, 2));
+            
+            if (data2.exception) {
+                console.log('⚠️ Method 2 also failed');
+                
+                // METHOD 3: Try with ApiToken prefix (no Basic)
+                console.log('\n--- Attempting Method 3: ApiToken Format ---');
+                
+                const apiResponse3 = await fetch(otpUrl1, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Authorization': `ApiToken ${API_TOKEN}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                console.log('Response Status:', apiResponse3.status);
+                const data3 = await apiResponse3.json();
+                console.log('Response Data:', JSON.stringify(data3, null, 2));
+                
+                if (data3.exception) {
+                    console.log('❌ All methods failed');
+                    return res.status(401).json({ 
+                        success: false, 
+                        message: 'OTP API requires authentication. The website at app.fabklean.com/website/W8168 works, but requires special access. Please contact Fabklean support for API credentials that allow public OTP access.',
+                        hint: 'The website uses this successfully - ask Fabklean how to replicate it via API'
+                    });
+                }
+                
+                // Method 3 succeeded
+                if (data3.verificationCode) {
+                    console.log('✅ Method 3 SUCCESS! OTP sent');
+                    return res.json({ 
+                        success: true, 
+                        message: 'OTP sent successfully.',
+                        verificationCode: data3.verificationCode
+                    });
+                }
+            }
+            
+            // Method 2 succeeded
+            if (data2.verificationCode) {
+                console.log('✅ Method 2 SUCCESS! OTP sent');
+                return res.json({ 
+                    success: true, 
+                    message: 'OTP sent successfully.',
+                    verificationCode: data2.verificationCode
+                });
+            }
+        }
+
+        // Method 1 succeeded
+        if (data.verificationCode) {
+            console.log('✅ Method 1 SUCCESS! OTP sent');
+            return res.json({ 
+                success: true, 
+                message: 'OTP sent successfully.',
+                verificationCode: data.verificationCode
+            });
+        }
+        
+        // No exception but also no success
+        console.log('❌ No verification code received');
+        return res.status(400).json({ 
+            success: false, 
+            message: data.message || 'Failed to send OTP',
+            details: data
+        });
+
+    } catch (error) {
+        console.error('❌ Server Error:', error.message);
+        return res.status(500).json({ 
+            success: false, 
+            message: 'Server error during OTP request.',
+            error: error.message
+        });
+    }
+});
+
+// --- 2. Route to Verify OTP ---
+app.post('/api/verify-otp', async (req, res) => {
+    console.log('\n=== OTP VERIFICATION ===');
+    console.log('Request Body:', req.body);
+    
+    const { phoneNumber, otp, storeId } = req.body;
+    
+    // Validation
+    if (!phoneNumber || !otp || !storeId) {
+        console.log('❌ Missing required fields');
+        return res.status(400).json({ 
+            success: false, 
+            message: 'Phone number, OTP, and Store ID are required' 
+        });
+    }
+
+    if (!/^\d{5}$/.test(otp)) {
+        console.log('❌ Invalid OTP format');
+        return res.status(400).json({ 
+            success: false, 
+            message: 'OTP must be 5 digits' 
+        });
+    }
+    
+    const verifyUrl = `${API_BASE_URL}/userInfos/otp/verify/${otp}.json?phnNumber=${phoneNumber}&storeId=${storeId}`;
+    console.log('Verify URL:', verifyUrl);
+    
+    try {
+        console.log('📤 Sending verification request...');
+        
+        // Try with Basic auth first
+        let apiResponse = await fetch(verifyUrl, {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'Authorization': `Basic ${API_TOKEN}`,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        console.log('Response Status:', apiResponse.status);
+        let data = await apiResponse.json();
+        console.log('Response Data:', JSON.stringify(data, null, 2));
+
+        // If exception, try with ApiToken prefix
+        if (data.exception) {
+            console.log('⚠️ Basic auth failed, trying ApiToken format...');
+            
+            apiResponse = await fetch(verifyUrl, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'Authorization': `ApiToken ${API_TOKEN}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            console.log('Response Status:', apiResponse.status);
+            data = await apiResponse.json();
+            console.log('Response Data:', JSON.stringify(data, null, 2));
+        }
+
+        // Check verification result
+        if (data.exception) {
+            console.log('❌ Verification exception:', data.message);
+            return res.status(401).json({ 
+                success: false, 
+                message: 'Authentication error during verification.'
+            });
+        }
+
+        const isVerified = apiResponse.ok && data.success === true;
+
+        if (isVerified) {
+            console.log('✅ OTP verified successfully!');
+            
+            const lockerId = `LOCKER-${Math.floor(Math.random() * 100) + 1}`;
+            
+            return res.json({ 
+                success: true, 
+                message: 'Verification successful! Locker is now open.',
+                lockerId: lockerId
+            });
+        } else {
+            console.log('❌ Verification failed');
+            return res.status(401).json({ 
+                success: false, 
+                message: data.message || 'Invalid OTP code.'
+            });
+        }
+
+    } catch (error) {
+        console.error('❌ Server Error:', error.message);
+        return res.status(500).json({ 
+            success: false, 
+            message: 'Server error during verification.',
+            error: error.message
+        });
+    }
+});
+
+// Health check
+app.get('/api/health', (req, res) => {
+    res.json({ 
+        status: 'OK',
+        apiToken: API_TOKEN ? 'Configured' : 'Missing',
+        timestamp: new Date().toISOString()
+    });
+});
+
+// Start server
+app.listen(PORT, () => {
+    console.log('\n╔════════════════════════════════════════════╗');
+    console.log('║   Smart Laundry Locker System Started    ║');
+    console.log('╚════════════════════════════════════════════╝\n');
+    console.log(`🌐 Server URL: http://localhost:${PORT}`);
+    console.log(`📱 Open: http://localhost:${PORT}/index.html`);
+    console.log(`🔑 API Token: ${API_TOKEN ? '✅ Loaded' : '❌ MISSING!'}`);
+    console.log(`🔧 Health Check: http://localhost:${PORT}/api/health`);
+    console.log('\n💡 Testing multiple authentication methods...');
+    console.log(`   Website working: https://app.fabklean.com/website/W8168\n`);
+});

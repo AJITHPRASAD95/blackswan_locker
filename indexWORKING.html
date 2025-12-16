@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Laundry Locker System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">
+                <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+                    <rect width="40" height="40" rx="8" fill="#667eea"/>
+                    <path d="M20 10L26 16L20 22" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M14 18L20 24L14 30" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <h1>Smart Laundry Locker</h1>
+        </div>
+
+        <!-- Status Message -->
+        <div id="statusMessage" class="status-message info">
+            <svg class="status-icon" width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
+            </svg>
+            <span id="statusText">Enter your phone number to access the locker</span>
+        </div>
+
+        <!-- Phone Number Form -->
+        <div id="phoneSection" class="form-section active">
+            <form id="requestOtpForm">
+                <div class="input-group">
+                    <label for="phoneNumber">Mobile Number</label>
+                    <div class="input-with-prefix">
+                        <span class="country-code">+91</span>
+                        <input 
+                            type="tel" 
+                            id="phoneNumber" 
+                            placeholder="Enter 10-digit mobile number" 
+                            pattern="[0-9]{10}"
+                            maxlength="10"
+                            required
+                            autocomplete="tel">
+                    </div>
+                    <small class="input-hint">We'll send you a 5-digit verification code</small>
+                </div>
+                
+                <div class="input-group">
+                    <label for="storeId">Store ID</label>
+                    <input 
+                        type="text" 
+                        id="storeId" 
+                        placeholder="Enter Store ID" 
+                        value="8168"
+                        required
+                        readonly>
+                    <small class="input-hint">Your store location ID</small>
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="requestOtpBtn">
+                    <span class="btn-text">Send OTP</span>
+                    <span class="btn-loader" style="display: none;">
+                        <svg class="spinner" width="20" height="20" viewBox="0 0 20 20">
+                            <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="50" stroke-dashoffset="0"/>
+                        </svg>
+                    </span>
+                </button>
+            </form>
+        </div>
+
+        <!-- OTP Verification Form -->
+        <div id="otpSection" class="form-section">
+            <div class="back-button" onclick="goBack()">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd"/>
+                </svg>
+                Back
+            </div>
+
+            <form id="verifyOtpForm">
+                <div class="input-group">
+                    <label for="otpCode">Enter 5-Digit OTP</label>
+                    <div class="otp-inputs otp-inputs-5">
+                        <input type="text" maxlength="1" class="otp-box" data-index="0" autocomplete="off">
+                        <input type="text" maxlength="1" class="otp-box" data-index="1" autocomplete="off">
+                        <input type="text" maxlength="1" class="otp-box" data-index="2" autocomplete="off">
+                        <input type="text" maxlength="1" class="otp-box" data-index="3" autocomplete="off">
+                        <input type="text" maxlength="1" class="otp-box" data-index="4" autocomplete="off">
+                    </div>
+                    <small class="input-hint">Enter the 5-digit code sent to your mobile</small>
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="verifyOtpBtn">
+                    <span class="btn-text">Verify & Open Locker</span>
+                    <span class="btn-loader" style="display: none;">
+                        <svg class="spinner" width="20" height="20" viewBox="0 0 20 20">
+                            <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="50" stroke-dashoffset="0"/>
+                        </svg>
+                    </span>
+                </button>
+
+                <button type="button" id="resendOtp" class="btn btn-secondary">
+                    <span id="resendText">Resend OTP</span>
+                    <span id="resendTimer" style="display: none;">Resend in <span id="countdown">30</span>s</span>
+                </button>
+            </form>
+        </div>
+
+        <!-- Locker UI -->
+        <div id="lockerSection" class="locker-section">
+            <div class="locker-container">
+                <div class="locker-animation">
+                    <div class="locker-door" id="lockerDoor">
+                        <div class="locker-handle"></div>
+                        <div class="locker-lock" id="lockerLock">
+                            <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+                                <path d="M20 2C15.582 2 12 5.582 12 10V14H10C8.895 14 8 14.895 8 16V34C8 35.105 8.895 36 10 36H30C31.105 36 32 35.105 32 34V16C32 14.895 31.105 14 30 14H28V10C28 5.582 24.418 2 20 2ZM20 4C23.337 4 26 6.663 26 10V14H14V10C14 6.663 16.663 4 20 4ZM10 16H30V34H10V16ZM20 20C18.343 20 17 21.343 17 23C17 24.105 17.665 25.055 18.625 25.5L18 30H22L21.375 25.5C22.335 25.055 23 24.105 23 23C23 21.343 21.657 20 20 20Z" fill="currentColor"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="locker-shine"></div>
+                </div>
+
+                <div class="locker-status" id="lockerStatus">
+                    <div class="status-icon-large locked">🔒</div>
+                    <h2 id="lockerStatusText">Locker Opening...</h2>
+                    <p id="lockerMessage">Please wait while we unlock your locker</p>
+                    
+                    <div class="timer-display" id="timerDisplay" style="display: none;">
+                        <div class="timer-circle">
+                            <svg class="timer-ring" width="120" height="120">
+                                <circle cx="60" cy="60" r="54" stroke="#e5e7eb" stroke-width="8" fill="none"/>
+                                <circle id="timerProgress" cx="60" cy="60" r="54" stroke="#667eea" stroke-width="8" fill="none" 
+                                        stroke-dasharray="339.292" stroke-dashoffset="0" 
+                                        transform="rotate(-90 60 60)"/>
+                            </svg>
+                            <div class="timer-text">
+                                <span id="secondsLeft">10</span>
+                                <small>seconds</small>
+                            </div>
+                        </div>
+                        <p class="timer-message">Locker will close automatically</p>
+                    </div>
+
+                    <div id="lockerInfo" class="locker-info" style="display: none;">
+                        <div class="info-item">
+                            <span class="info-label">Locker ID:</span>
+                            <span class="info-value" id="lockerIdDisplay">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Mobile:</span>
+                            <span class="info-value" id="phoneDisplay">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Store ID:</span>
+                            <span class="info-value">8168</span>
+                        </div>
+                    </div>
+
+                    <button id="closeLockerBtn" class="btn btn-secondary" style="display: none;" onclick="resetApp()">
+                        Close & Reset
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
